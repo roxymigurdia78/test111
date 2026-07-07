@@ -1,0 +1,1483 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>水上コテージの夕暮れ — Phuket XR Room</title>
+<link href="https://fonts.googleapis.com/css2?family=Shippori+Mincho+B1:wght@600;800&family=Zen+Kaku+Gothic+New:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --ink:#F6EEE2;
+    --ink-dim:#A89A85;
+    --sun:#FFB36B;
+    --sea:#3FB8C9;
+    --night:#160F1A;
+  }
+  *{margin:0;padding:0;box-sizing:border-box}
+  html,body{height:100%;overflow:hidden;background:var(--night)}
+  body{font-family:"Zen Kaku Gothic New",sans-serif;color:var(--ink);-webkit-font-smoothing:antialiased}
+  canvas{display:block}
+
+  #start{
+    position:fixed;inset:0;z-index:30;
+    display:flex;flex-direction:column;align-items:center;justify-content:center;
+    gap:20px;text-align:center;padding:24px;
+    background:
+      linear-gradient(180deg, #1b2440 0%, #5a3a56 45%, #c46a4e 78%, #e8935a 100%);
+    transition:opacity 1s;
+  }
+  #start.gone{opacity:0;pointer-events:none}
+  #start h1{
+    font-family:"Shippori Mincho B1",serif;font-weight:800;
+    font-size:clamp(26px,5.8vmin,46px);letter-spacing:.16em;
+    color:#FFF3E0;
+    text-shadow:0 2px 30px rgba(255,179,107,.55);
+  }
+  #start .sub{color:#F3DFC8;font-size:clamp(13px,2vmin,15px);line-height:2;max-width:520px;
+    text-shadow:0 1px 6px rgba(60,30,20,.4)}
+  .btnrow{display:flex;gap:14px;flex-wrap:wrap;justify-content:center}
+  .btn{
+    font:inherit;font-size:15px;font-weight:500;cursor:pointer;
+    padding:14px 34px;border-radius:999px;
+    color:#3a2415;background:#FFE9C9;border:0;
+    box-shadow:0 4px 26px rgba(60,30,20,.35);
+    transition:transform .15s, filter .15s;
+  }
+  .btn:hover{transform:translateY(-2px);filter:brightness(1.05)}
+  .btn.ghost{background:rgba(30,20,30,.35);color:#FFF3E0;border:1px solid rgba(255,243,224,.4);box-shadow:none}
+  .btn:focus-visible{outline:2px solid #FFE9C9;outline-offset:3px}
+  #note{font-size:12px;color:#EAD3B8;text-shadow:0 1px 4px rgba(60,30,20,.4)}
+  #xrstatus{
+    font-size:12px;color:#FFE9C9;max-width:560px;line-height:1.7;
+    text-shadow:0 1px 4px rgba(60,30,20,.45);
+  }
+  #xrstatus[hidden]{display:none}
+
+  #bar{
+    position:fixed;left:50%;bottom:14px;transform:translateX(-50%);
+    z-index:20;display:flex;align-items:center;gap:8px;
+    padding:9px 12px;border-radius:14px;
+    background:rgba(22,15,26,.55);border:1px solid rgba(255,179,107,.3);
+    backdrop-filter:blur(10px);
+    opacity:0;transition:opacity .6s;pointer-events:none;
+    flex-wrap:wrap;justify-content:center;
+    max-width:calc(100vw - 16px);
+  }
+  #bar.show{opacity:1;pointer-events:auto}
+  .lbtn{
+    font:inherit;font-size:13px;font-weight:500;cursor:pointer;
+    padding:9px 16px;border-radius:9px;border:0;
+    color:#3a2415;background:var(--sun);
+  }
+  .lbtn.on{background:#7FE8D8;color:#123}
+  .lbtn.ghost{background:rgba(246,238,226,.1);color:var(--ink);border:1px solid rgba(246,238,226,.22)}
+  .lbtn:focus-visible{outline:2px solid var(--sun);outline-offset:2px}
+
+  #help{
+    position:fixed;top:14px;left:50%;transform:translateX(-50%);
+    z-index:20;font-size:11px;letter-spacing:.08em;color:#EAD3B8;
+    background:rgba(22,15,26,.5);padding:8px 16px;border-radius:999px;
+    opacity:0;transition:opacity .6s;pointer-events:none;text-align:center;
+    max-width:calc(100vw - 20px);
+  }
+  #help.show{opacity:1}
+
+  #sitTip{
+    position:fixed;left:50%;bottom:78px;transform:translateX(-50%);
+    z-index:20;font-size:13px;color:var(--ink);
+    background:rgba(22,15,26,.6);border:1px solid rgba(255,179,107,.4);
+    padding:8px 18px;border-radius:999px;
+    opacity:0;transition:opacity .3s;pointer-events:none;
+  }
+  #sitTip.show{opacity:1}
+
+  #stick{
+    position:fixed;z-index:22;width:110px;height:110px;border-radius:50%;
+    border:1.5px solid rgba(255,179,107,.45);
+    background:rgba(255,179,107,.08);
+    display:none;pointer-events:none;
+  }
+  #knob{
+    position:absolute;left:50%;top:50%;width:44px;height:44px;border-radius:50%;
+    background:rgba(255,179,107,.45);
+    transform:translate(-50%,-50%);
+  }
+</style>
+</head>
+<body>
+
+<div id="start">
+  <h1>水上コテージの夕暮れ</h1>
+  <p class="sub">
+    プーケットの海の上、木のデッキに波音だけが届く部屋。<br>
+    デイベッドで夕日を眺めるもよし、桟橋の先まで歩くもよし。<br>
+    そして東側の階段を降りれば——水面をくぐった先に、ガラスの海中観覧室。<br>
+    クジラの親子と光る魚の群れが、きらめきの中を泳いでいます。
+  </p>
+  <div class="btnrow">
+    <button class="btn" id="enter">部屋に入る</button>
+    <button class="btn ghost" id="entervr" style="display:none">HMDでダイブ</button>
+  </div>
+  <p id="note">PC: クリック視点 / WASD移動 / E=座る ・ VR: トリガー=座る・話す / グリップ=部屋への合図</p>
+  <p id="xrstatus" hidden></p>
+</div>
+
+<div id="help"></div>
+<div id="sitTip">E / タップで 座る</div>
+<div id="bar">
+  <button class="lbtn" id="glass">海の中を見たい</button>
+  <button class="lbtn" id="dive">海中へダイブ</button>
+  <button class="lbtn" id="fantasy">もっと幻想的に</button>
+  <button class="lbtn ghost" id="sit">座る</button>
+  <button class="lbtn ghost" id="talk">ミナモと話す</button>
+  <button class="lbtn ghost" id="snd">波音 ON</button>
+  <button class="lbtn ghost" id="voice">声 ON</button>
+</div>
+<div id="stick"><div id="knob"></div></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+(function(){
+  'use strict';
+  const isTouch = 'ontouchstart' in window;
+  const DECK_Y = 1.2;
+
+  /* ============ シーン基本 ============ */
+  const scene = new THREE.Scene();
+  scene.fog = new THREE.FogExp2(0xd88a5e, 0.0035);
+
+  const camera = new THREE.PerspectiveCamera(70, innerWidth/innerHeight, 0.1, 900);
+  const dolly = new THREE.Group();
+  dolly.add(camera);
+  scene.add(dolly);
+
+  const renderer = new THREE.WebGLRenderer({ antialias:true });
+  renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+  renderer.setSize(innerWidth, innerHeight);
+  renderer.outputEncoding = THREE.sRGBEncoding;
+  renderer.xr.enabled = true;
+  if(renderer.xr.setReferenceSpaceType) renderer.xr.setReferenceSpaceType('local-floor');
+  document.body.appendChild(renderer.domElement);
+  addEventListener('resize', () => {
+    camera.aspect = innerWidth/innerHeight;
+    camera.updateProjectionMatrix();
+    renderer.setSize(innerWidth, innerHeight);
+  });
+
+  /* ============ 夕暮れの空と太陽 ============ */
+  {
+    const c=document.createElement('canvas'); c.width=4; c.height=512;
+    const x=c.getContext('2d');
+    const g=x.createLinearGradient(0,0,0,512);
+    g.addColorStop(0.0,'#1b2440');
+    g.addColorStop(0.42,'#5a3a56');
+    g.addColorStop(0.66,'#c4604e');
+    g.addColorStop(0.80,'#f0925a');
+    g.addColorStop(1.0,'#ffc978');
+    x.fillStyle=g; x.fillRect(0,0,4,512);
+    const tex=new THREE.CanvasTexture(c);
+    const sky=new THREE.Mesh(
+      new THREE.SphereGeometry(500, 24, 18),
+      new THREE.MeshBasicMaterial({ map:tex, side:THREE.BackSide, fog:false })
+    );
+    scene.add(sky);
+  }
+  function glowTexture(color){
+    const c=document.createElement('canvas'); c.width=c.height=128;
+    const x=c.getContext('2d');
+    const g=x.createRadialGradient(64,64,0,64,64,64);
+    g.addColorStop(0,color); g.addColorStop(0.4,color.replace('1)','.4)'));
+    g.addColorStop(1,'rgba(0,0,0,0)');
+    x.fillStyle=g; x.fillRect(0,0,128,128);
+    return new THREE.CanvasTexture(c);
+  }
+  const warmGlow=glowTexture('rgba(255,200,130,1)');
+  const cyanGlow=glowTexture('rgba(120,232,216,1)');
+  // 太陽
+  {
+    const sun=new THREE.Mesh(
+      new THREE.SphereGeometry(16, 20, 20),
+      new THREE.MeshBasicMaterial({ color:0xffd9a0, fog:false })
+    );
+    sun.position.set(-330, 26, -70);
+    scene.add(sun);
+    const halo=new THREE.Sprite(new THREE.SpriteMaterial({
+      map:warmGlow, blending:THREE.AdditiveBlending, depthWrite:false,
+      opacity:0.95, fog:false }));
+    halo.scale.setScalar(190);
+    halo.position.copy(sun.position);
+    scene.add(halo);
+  }
+  // 雲
+  {
+    const c=document.createElement('canvas'); c.width=256; c.height=128;
+    const x=c.getContext('2d');
+    for(let i=0;i<9;i++){
+      const g=x.createRadialGradient(40+Math.random()*176,50+Math.random()*30,4,
+                                     128,64,110);
+      g.addColorStop(0,'rgba(255,235,220,.5)');
+      g.addColorStop(1,'rgba(255,235,220,0)');
+      x.fillStyle=g; x.fillRect(0,0,256,128);
+    }
+    const tex=new THREE.CanvasTexture(c);
+    for(let i=0;i<6;i++){
+      const sp=new THREE.Sprite(new THREE.SpriteMaterial({
+        map:tex, transparent:true, opacity:0.5, fog:false,
+        color: i%2? 0xffb490 : 0xe8a0b0 }));
+      sp.scale.set(90+Math.random()*90, 22+Math.random()*14, 1);
+      const a=-0.5-Math.random()*1.6;
+      sp.position.set(Math.cos(a)*380, 40+Math.random()*60, Math.sin(a)*380);
+      scene.add(sp);
+    }
+  }
+  // 光
+  scene.add(new THREE.HemisphereLight(0xffb98a, 0x1e3a48, 0.75));
+  const sunLight=new THREE.DirectionalLight(0xffb070, 1.0);
+  sunLight.position.set(-200, 40, -50);
+  scene.add(sunLight);
+
+  /* ============ 海(コテージ下に穴あき) ============ */
+  const HOLE={x1:-7,x2:7,z1:-9,z2:9};
+  function wave(x,z,t){
+    return 0.16*Math.sin(0.07*x + t*0.8)
+         + 0.13*Math.sin(0.10*z + t*0.62)
+         + 0.05*Math.sin(0.19*(x+z) + t*1.2);
+  }
+  const seaPieces=[];
+  const seaMat=new THREE.MeshPhongMaterial({
+    color:0x155a6a, emissive:0x08222c, shininess:90, specular:0xffb070,
+    side:THREE.DoubleSide });
+  function addSea(w,d,sx,sz,cx,cz,mat){
+    const g=new THREE.PlaneGeometry(w,d,sx,sz);
+    g.rotateX(-Math.PI/2);
+    g.translate(cx,0,cz);
+    const m=new THREE.Mesh(g, mat||seaMat);
+    scene.add(m);
+    seaPieces.push(m);
+    return m;
+  }
+  addSea(700, 341-9, 64, 30, 0, -(9+(341-9)/2));       // 北
+  addSea(700, 341-9, 64, 30, 0,  (9+(341-9)/2));       // 南
+  addSea(343, 18, 30, 6, -(7+343/2), 0);               // 西
+  addSea(327, 18, 30, 6,  (23+327/2), 0);              // 東(階段の先まで透ける)
+  // 穴の中: 透けた水面(コテージ〜海中観覧室の上まで)
+  const clearWater=addSea(30, 18, 24, 14, 8, 0,
+    new THREE.MeshPhongMaterial({
+      color:0x0e4a5a, transparent:true, opacity:0.32, side:THREE.DoubleSide,
+      shininess:60, specular:0x88ddff, depthWrite:false }));
+  // 太陽の反射の帯
+  const glitter=(()=>{
+    const m=new THREE.Mesh(
+      new THREE.PlaneGeometry(7,260),
+      new THREE.MeshBasicMaterial({ map:warmGlow, transparent:true, opacity:0.3,
+        blending:THREE.AdditiveBlending, depthWrite:false }));
+    m.rotation.x=-Math.PI/2;
+    m.rotation.z=Math.atan2(-330,-70);
+    m.position.set(-140, 0.08, -32);
+    scene.add(m);
+    return m;
+  })();
+
+  /* ============ 水中の世界(ガラス床の下) ============ */
+  const underwater=new THREE.Group();
+  {
+    const sand=new THREE.Mesh(
+      new THREE.PlaneGeometry(150,100),
+      new THREE.MeshLambertMaterial({ color:0x6e6248 }));
+    sand.rotation.x=-Math.PI/2; sand.position.set(15,-7,0);
+    underwater.add(sand);
+    // サンゴ
+    const corals=[[0xe86a5a,'cone'],[0xb05ae8,'sphere'],[0x5ae8b0,'cone'],[0xe8b45a,'sphere']];
+    for(let i=0;i<16;i++){
+      const [col,kind]=corals[i%4];
+      const geo= kind==='cone'
+        ? new THREE.ConeGeometry(0.2+Math.random()*0.25, 0.5+Math.random()*0.8, 6)
+        : new THREE.SphereGeometry(0.2+Math.random()*0.3, 7, 6);
+      const m=new THREE.Mesh(geo, new THREE.MeshLambertMaterial({
+        color:col, emissive:col, emissiveIntensity:0.12 }));
+      const cs=1+Math.random()*1.6;
+      m.scale.setScalar(cs);
+      m.position.set(8+(Math.random()-0.5)*44, -6.7+Math.random()*0.5, (Math.random()-0.5)*32);
+      underwater.add(m);
+    }
+    underwater.visible=true;
+    scene.add(underwater);
+  }
+  // 魚
+  const fishes=[];
+  const fishMats=[];
+  for(let i=0;i<12;i++){
+    const f=new THREE.Group();
+    const col=[0xffa54f,0x6fd0e8,0xf2e05a,0xff7a9b][i%4];
+    const mat=new THREE.MeshLambertMaterial({ color:col, emissive:col, emissiveIntensity:0.1 });
+    fishMats.push(mat);
+    const body=new THREE.Mesh(new THREE.ConeGeometry(0.09,0.34,6), mat);
+    body.rotation.z=-Math.PI/2;
+    const tail=new THREE.Mesh(new THREE.ConeGeometry(0.07,0.16,4), mat);
+    tail.position.x=-0.24; tail.rotation.z=Math.PI/2;
+    f.add(body,tail);
+    f.userData={ r:1.2+Math.random()*3.6, y:-0.9-Math.random()*2.4,
+      sp:(0.3+Math.random()*0.5)*(Math.random()<0.5?1:-1), ph:Math.random()*Math.PI*2 };
+    underwater.add(f);
+    fishes.push(f);
+  }
+  const uwLight=new THREE.PointLight(0x66e0d0, 0, 12, 2);
+  uwLight.position.set(0,-1.2,0);
+  scene.add(uwLight);
+  // 海中観覧室の常夜灯
+  const roomLight=new THREE.PointLight(0x7fd8e8, 0.75, 16, 2);
+  roomLight.position.set(18, -1.2, 2);
+  scene.add(roomLight);
+
+  /* ---- クジラの親子 ---- */
+  function makeWhale(s){
+    const g=new THREE.Group();
+    const bodyMat=new THREE.MeshPhongMaterial({ color:0x33566e, emissive:0x0a1e2c, shininess:40 });
+    const bellyMat=new THREE.MeshPhongMaterial({ color:0x9fc4d4, emissive:0x11242e, shininess:40 });
+    const body=new THREE.Mesh(new THREE.SphereGeometry(1,18,14), bodyMat);
+    body.scale.set(4.2,1.45,1.55); g.add(body);
+    const belly=new THREE.Mesh(new THREE.SphereGeometry(0.97,18,14), bellyMat);
+    belly.scale.set(4.0,1.3,1.4); belly.position.y=-0.28; g.add(belly);
+    // 尾びれ
+    const tail=new THREE.Group();
+    const flukeGeo=new THREE.ConeGeometry(0.55,1.7,6);
+    [-1,1].forEach(sd=>{
+      const f=new THREE.Mesh(flukeGeo, bodyMat);
+      f.scale.set(1,1,0.22);
+      f.rotation.z=Math.PI/2; f.rotation.y=sd*0.55;
+      f.position.set(-0.75, 0, sd*0.5);
+      tail.add(f);
+    });
+    tail.position.set(-4.1,0.15,0);
+    g.add(tail);
+    // 胸びれ
+    const finGeo=new THREE.ConeGeometry(0.35,1.6,6);
+    const finL=new THREE.Mesh(finGeo,bodyMat);
+    finL.scale.set(1,1,0.2);
+    finL.rotation.z=2.4; finL.position.set(1.1,-0.7,1.25);
+    const finR=finL.clone(); finR.position.z=-1.25;
+    g.add(finL,finR);
+    // 目
+    const eyeMat=new THREE.MeshBasicMaterial({ color:0x0a0f14 });
+    [-1,1].forEach(sd=>{
+      const e=new THREE.Mesh(new THREE.SphereGeometry(0.09,6,6), eyeMat);
+      e.position.set(3.0,0.1,sd*1.18); g.add(e);
+    });
+    // 背中の発光斑(幻想演出)
+    const spots=[];
+    for(let i=0;i<7;i++){
+      const sp=new THREE.Sprite(new THREE.SpriteMaterial({
+        map:cyanGlow, blending:THREE.AdditiveBlending, depthWrite:false, opacity:0.7 }));
+      sp.scale.setScalar(0.9);
+      sp.position.set(-3+i*1.0, 1.15, (i%2? 0.45:-0.45));
+      sp.userData.p=i*1.3;
+      g.add(sp); spots.push(sp);
+    }
+    g.scale.setScalar(s);
+    g.userData={tail,spots};
+    scene.add(g);
+    return g;
+  }
+  const whale=makeWhale(1);
+  const calf=makeWhale(0.45);
+  const whalePrev=new THREE.Vector3(), calfPrev=new THREE.Vector3();
+
+  /* ---- 光る魚の群れ(3群) ---- */
+  const schools=[];
+  [[0x9fe8ff,11,-2.2,0.55],[0xffe08a,15,-3.8,-0.4],[0x8affc8,7.5,-1.5,0.75]]
+  .forEach((cfg,si)=>{
+    const col=cfg[0], R=cfg[1], depth=cfg[2], sp=cfg[3];
+    const n=60, off=[];
+    for(let i=0;i<n;i++){
+      off.push([(Math.random()-0.5)*3.6,(Math.random()-0.5)*1.4,(Math.random()-0.5)*3.6]);
+    }
+    const g=new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(n*3),3));
+    const pts=new THREE.Points(g,new THREE.PointsMaterial({
+      color:col, size:0.17, transparent:true, opacity:0.95,
+      blending:THREE.AdditiveBlending, depthWrite:false }));
+    pts.userData={off,R,depth,sp,ph:si*2.1};
+    scene.add(pts); schools.push(pts);
+  });
+
+  /* ---- 海中のきらめきと光の柱 ---- */
+  let uwSpark, uwSparkBase;
+  {
+    const n=320; uwSparkBase=new Float32Array(n*3);
+    for(let i=0;i<n;i++){
+      uwSparkBase[i*3]=-8+Math.random()*48;
+      uwSparkBase[i*3+1]=-6.5+Math.random()*6.2;
+      uwSparkBase[i*3+2]=(Math.random()-0.5)*38;
+    }
+    const g=new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.BufferAttribute(uwSparkBase.slice(),3));
+    uwSpark=new THREE.Points(g,new THREE.PointsMaterial({
+      color:0xbfffef, size:0.09, transparent:true, opacity:0.8,
+      blending:THREE.AdditiveBlending, depthWrite:false }));
+    scene.add(uwSpark);
+  }
+  const rays=[];
+  for(let i=0;i<7;i++){
+    const r=new THREE.Mesh(
+      new THREE.PlaneGeometry(2.6+Math.random()*2.4, 8.5),
+      new THREE.MeshBasicMaterial({ map:cyanGlow, transparent:true, opacity:0.10,
+        blending:THREE.AdditiveBlending, depthWrite:false, side:THREE.DoubleSide }));
+    r.position.set(2+Math.random()*32, -3.6, (Math.random()-0.5)*26);
+    r.rotation.y=Math.random()*Math.PI;
+    r.rotation.z=(Math.random()-0.5)*0.18;
+    r.userData.p=Math.random()*10;
+    scene.add(r); rays.push(r);
+  }
+
+  /* ============ コテージ本体 ============ */
+  const woodMat=(()=>{
+    const c=document.createElement('canvas'); c.width=512; c.height=512;
+    const x=c.getContext('2d');
+    const plankH=64;
+    for(let p=0;p<8;p++){
+      const tone=0.85+Math.random()*0.3;               // 板ごとの色ムラ
+      x.fillStyle='rgb('+(138*tone|0)+','+(96*tone|0)+','+(54*tone|0)+')';
+      x.fillRect(0,p*plankH,512,plankH);
+      for(let g=0;g<26;g++){                            // 木目
+        x.strokeStyle='rgba(60,35,15,'+(0.08+Math.random()*0.12)+')';
+        x.lineWidth=1+Math.random();
+        x.beginPath();
+        const gy=p*plankH+4+Math.random()*(plankH-8);
+        x.moveTo(0,gy);
+        for(let seg=1;seg<=8;seg++){
+          x.lineTo(seg*64, gy+Math.sin(seg*1.7+g)*2.5);
+        }
+        x.stroke();
+      }
+      if(Math.random()<0.7){                            // 節
+        const kx=40+Math.random()*432, ky=p*plankH+plankH/2;
+        const gr=x.createRadialGradient(kx,ky,1,kx,ky,7);
+        gr.addColorStop(0,'rgba(45,25,10,.8)');
+        gr.addColorStop(1,'rgba(45,25,10,0)');
+        x.fillStyle=gr;
+        x.beginPath(); x.arc(kx,ky,7,0,Math.PI*2); x.fill();
+      }
+      x.fillStyle='rgba(20,10,4,.75)';                  // 板の継ぎ目
+      x.fillRect(0,p*plankH,512,2);
+      x.fillStyle='rgba(255,225,180,.10)';              // 縁のハイライト
+      x.fillRect(0,p*plankH+2,512,2);
+    }
+    const tex=new THREE.CanvasTexture(c);
+    tex.wrapS=tex.wrapT=THREE.RepeatWrapping;
+    tex.repeat.set(2,2);
+    return new THREE.MeshLambertMaterial({ map:tex });
+  })();
+  const darkWood=new THREE.MeshLambertMaterial({ color:0x5a3e22 });
+
+  function deckBoard(w,d,cx,cz){
+    const m=new THREE.Mesh(new THREE.BoxGeometry(w,0.18,d), woodMat);
+    m.position.set(cx, DECK_Y-0.09, cz);
+    scene.add(m);
+    return m;
+  }
+  deckBoard(12, 16, 0, 0);       // メインデッキ
+  deckBoard(2.2, 18, 0, 17);     // 桟橋
+  deckBoard(6, 5, 0, 28.5);      // 先端の展望デッキ
+  // ガラス床の開口(メインデッキ中央): 木のフタ + ガラス
+  const glassCover=new THREE.Mesh(new THREE.BoxGeometry(3.4,0.2,4.6), woodMat);
+  glassCover.position.set(0, DECK_Y-0.08, 0);
+  scene.add(glassCover);
+  const glassPanel=new THREE.Mesh(
+    new THREE.BoxGeometry(3.4,0.06,4.6),
+    new THREE.MeshPhongMaterial({ color:0xbfe8ff, transparent:true, opacity:0.16,
+      shininess:120, specular:0xffffff, depthWrite:false }));
+  glassPanel.position.set(0, DECK_Y-0.03, 0);
+  scene.add(glassPanel);
+  {
+    const frameMat=darkWood;
+    [[3.6,0.1,-2.35],[3.6,0.1,2.35]].forEach(([w,,z])=>{
+      const m=new THREE.Mesh(new THREE.BoxGeometry(w,0.1,0.12), frameMat);
+      m.position.set(0, DECK_Y, z); scene.add(m);
+    });
+    [[-1.76],[1.76]].forEach(([x])=>{
+      const m=new THREE.Mesh(new THREE.BoxGeometry(0.12,0.1,4.8), frameMat);
+      m.position.set(x, DECK_Y, 0); scene.add(m);
+    });
+  }
+  // 支柱(海へ)
+  for(const [px,pz] of [[-5.5,-7.5],[5.5,-7.5],[-5.5,7.5],[5.5,7.5],[0,17],[0,26],[0,31]]){
+    const p=new THREE.Mesh(new THREE.CylinderGeometry(0.16,0.2,6,7), darkWood);
+    p.position.set(px, DECK_Y-3, pz);
+    scene.add(p);
+  }
+  // コテージ本体(壁・窓・茅葺き屋根・カーテン・ファン)
+  let fanGroup=null;
+  const curtains=[];
+  {
+    // 竹編みの壁テクスチャ
+    const wc=document.createElement('canvas'); wc.width=wc.height=256;
+    const wx=wc.getContext('2d');
+    wx.fillStyle='#a8834f'; wx.fillRect(0,0,256,256);
+    for(let i=0;i<32;i++){
+      wx.fillStyle='rgba(70,45,20,'+(0.15+((i%2)*0.12))+')';
+      wx.fillRect(i*8,0,3,256);
+    }
+    for(let i=0;i<16;i++){
+      wx.fillStyle='rgba(50,30,12,.3)';
+      wx.fillRect(0,i*16,256,2);
+      wx.fillStyle='rgba(255,230,180,.08)';
+      wx.fillRect(0,i*16+2,256,1);
+    }
+    const wallTex=new THREE.CanvasTexture(wc);
+    wallTex.wrapS=wallTex.wrapT=THREE.RepeatWrapping;
+    wallTex.repeat.set(3,1);
+    const wallMat=new THREE.MeshLambertMaterial({ map:wallTex });
+    // 茅葺きテクスチャ
+    const tc=document.createElement('canvas'); tc.width=tc.height=256;
+    const tx=tc.getContext('2d');
+    tx.fillStyle='#8a6a34'; tx.fillRect(0,0,256,256);
+    for(let i=0;i<340;i++){
+      tx.strokeStyle='rgba('+(60+Math.random()*60|0)+','+(40+Math.random()*40|0)+',15,'+(0.25+Math.random()*0.3)+')';
+      tx.lineWidth=1;
+      const sx=Math.random()*256, sy=Math.random()*256;
+      tx.beginPath(); tx.moveTo(sx,sy); tx.lineTo(sx+(Math.random()-0.5)*6, sy+8+Math.random()*10); tx.stroke();
+    }
+    const thatchTex=new THREE.CanvasTexture(tc);
+    thatchTex.wrapS=thatchTex.wrapT=THREE.RepeatWrapping;
+    thatchTex.repeat.set(4,2);
+    const thatchMat=new THREE.MeshLambertMaterial({ map:thatchTex, side:THREE.DoubleSide });
+
+    // 壁(奥と左右、正面は開放)
+    const back=new THREE.Mesh(new THREE.BoxGeometry(10.4,2.7,0.12), wallMat);
+    back.position.set(0, DECK_Y+1.35, -7.6); scene.add(back);
+    [-5.2,5.2].forEach(sx=>{
+      const w=new THREE.Mesh(new THREE.BoxGeometry(0.12,2.7,7.2), wallMat);
+      w.position.set(sx, DECK_Y+1.35, -4); scene.add(w);
+    });
+    // 桁(壁の上の梁)
+    const beamMat=darkWood;
+    const beam1=new THREE.Mesh(new THREE.BoxGeometry(10.6,0.16,0.16), beamMat);
+    beam1.position.set(0, DECK_Y+2.72, -7.6); scene.add(beam1);
+    const beam2=new THREE.Mesh(new THREE.BoxGeometry(10.6,0.16,0.16), beamMat);
+    beam2.position.set(0, DECK_Y+2.72, -0.4); scene.add(beam2);
+    [-5.2,5.2].forEach(sx=>{
+      const b=new THREE.Mesh(new THREE.BoxGeometry(0.16,0.16,7.4), beamMat);
+      b.position.set(sx, DECK_Y+2.72, -4); scene.add(b);
+    });
+    // 前面の柱
+    for(const px of [-5.2,5.2]){
+      const p=new THREE.Mesh(new THREE.CylinderGeometry(0.13,0.15,2.7,8), darkWood);
+      p.position.set(px, DECK_Y+1.35, -0.4);
+      scene.add(p);
+    }
+    // 窓(奥×2、左右×1ずつ): 暗い開口+枠+開いた鎧戸
+    function makeWindow(cx,cy,cz,ry){
+      const g=new THREE.Group();
+      const dark=new THREE.Mesh(new THREE.PlaneGeometry(0.95,0.95),
+        new THREE.MeshBasicMaterial({ color:0x140d06 }));
+      g.add(dark);
+      const frMat=darkWood;
+      [[1.1,0.08,0,0.51],[1.1,0.08,0,-0.51],[0.08,1.1,0.51,0],[0.08,1.1,-0.51,0]]
+      .forEach(f=>{
+        const fr=new THREE.Mesh(new THREE.BoxGeometry(f[0],f[1],0.06), frMat);
+        fr.position.set(f[2],f[3],0.02); g.add(fr);
+      });
+      [-1,1].forEach(sd=>{
+        const sh=new THREE.Mesh(new THREE.BoxGeometry(0.5,0.98,0.04), woodMat);
+        sh.position.set(sd*(0.55+0.22), 0, 0.18);
+        sh.rotation.y=sd*0.85;
+        g.add(sh);
+      });
+      g.position.set(cx,cy,cz); g.rotation.y=ry;
+      scene.add(g);
+    }
+    makeWindow(-2.6, DECK_Y+1.5, -7.52, 0);
+    makeWindow( 2.6, DECK_Y+1.5, -7.52, 0);
+    makeWindow(-5.12, DECK_Y+1.5, -4, Math.PI/2);
+    makeWindow( 5.12, DECK_Y+1.5, -4, -Math.PI/2);
+    // 二段の茅葺き屋根+頂飾り
+    const roof1=new THREE.Mesh(new THREE.ConeGeometry(7.8, 2.4, 4), thatchMat);
+    roof1.rotation.y=Math.PI/4;
+    roof1.position.set(0, DECK_Y+3.85, -4);
+    scene.add(roof1);
+    const roof2=new THREE.Mesh(new THREE.ConeGeometry(4.6, 1.7, 4), thatchMat);
+    roof2.rotation.y=Math.PI/4;
+    roof2.position.set(0, DECK_Y+5.35, -4);
+    scene.add(roof2);
+    const finial=new THREE.Mesh(new THREE.SphereGeometry(0.14,8,8), darkWood);
+    finial.position.set(0, DECK_Y+6.28, -4); scene.add(finial);
+    // 垂木(屋根裏の梁)
+    for(let i=0;i<4;i++){
+      const a=i*Math.PI/2+Math.PI/4;
+      const r=new THREE.Mesh(new THREE.BoxGeometry(0.1,0.1,5.4), beamMat);
+      r.position.set(Math.cos(a)*2.6, DECK_Y+3.35, -4+Math.sin(a)*2.6);
+      r.lookAt(0, DECK_Y+4.9, -4);
+      scene.add(r);
+    }
+    // 白いカーテン(開放面の両脇で風に揺れる)
+    const curMat=new THREE.MeshLambertMaterial({ color:0xF6EFE2,
+      transparent:true, opacity:0.75, side:THREE.DoubleSide });
+    [-3.6,3.6].forEach((cx,i)=>{
+      const geo=new THREE.PlaneGeometry(1.6,2.4,6,8);
+      geo.translate(0,-1.2,0);               // 上端を支点に
+      const cu=new THREE.Mesh(geo, curMat);
+      cu.position.set(cx, DECK_Y+2.6, -0.42);
+      cu.userData.p=i*1.7;
+      scene.add(cu); curtains.push(cu);
+    });
+    // 天井ファン
+    fanGroup=new THREE.Group();
+    const hub=new THREE.Mesh(new THREE.CylinderGeometry(0.09,0.09,0.14,8), darkWood);
+    fanGroup.add(hub);
+    for(let i=0;i<4;i++){
+      const bl=new THREE.Mesh(new THREE.BoxGeometry(1.1,0.02,0.2),
+        new THREE.MeshLambertMaterial({ color:0x6a4a28 }));
+      bl.position.set(Math.cos(i*Math.PI/2)*0.62, 0, Math.sin(i*Math.PI/2)*0.62);
+      bl.rotation.y=-i*Math.PI/2;
+      bl.rotation.x=0.12;
+      fanGroup.add(bl);
+    }
+    const rod=new THREE.Mesh(new THREE.CylinderGeometry(0.025,0.025,0.5,6), darkWood);
+    rod.position.y=0.3; fanGroup.add(rod);
+    fanGroup.position.set(0, DECK_Y+2.9, -4);
+    scene.add(fanGroup);
+    // 室内の吊りランプ(あたたかい光)
+    const lampLight=new THREE.PointLight(0xffc98a, 0.55, 9, 2);
+    lampLight.position.set(2.6, DECK_Y+2.1, -5.5);
+    scene.add(lampLight);
+    const lampShade=new THREE.Mesh(new THREE.ConeGeometry(0.22,0.26,10),
+      new THREE.MeshLambertMaterial({ color:0xC9A15A, side:THREE.DoubleSide }));
+    lampShade.position.set(2.6, DECK_Y+2.2, -5.5); scene.add(lampShade);
+    const lampCord=new THREE.Mesh(new THREE.CylinderGeometry(0.012,0.012,0.55,4), darkWood);
+    lampCord.position.set(2.6, DECK_Y+2.55, -5.5); scene.add(lampCord);
+  }
+  // 手すり
+  function rail(x1,z1,x2,z2){
+    const len=Math.hypot(x2-x1,z2-z1);
+    const m=new THREE.Mesh(new THREE.BoxGeometry(len,0.07,0.07), darkWood);
+    m.position.set((x1+x2)/2, DECK_Y+0.95, (z1+z2)/2);
+    m.rotation.y=-Math.atan2(z2-z1,x2-x1);
+    scene.add(m);
+    const n=Math.max(2,Math.round(len/1.8));
+    for(let i=0;i<=n;i++){
+      const u=i/n;
+      const p=new THREE.Mesh(new THREE.CylinderGeometry(0.045,0.045,0.95,6), darkWood);
+      p.position.set(x1+(x2-x1)*u, DECK_Y+0.48, z1+(z2-z1)*u);
+      scene.add(p);
+    }
+  }
+  rail(-6,-8, 6,-8);
+  rail(-6,-8, -6,8); rail(6,-8, 6,1.0); rail(6,3.2, 6,8);
+  rail(-6,8, -1.1,8); rail(1.1,8, 6,8);
+  rail(-1.1,8, -1.1,26); rail(1.1,8, 1.1,26);
+  rail(-1.1,26, -3,26); rail(1.1,26, 3,26);
+  rail(-3,26, -3,31); rail(3,26, 3,31);
+  rail(-3,31, 3,31);
+  // ランタン
+  const lanterns=[];
+  for(const [lx,lz] of [[-5.6,-7.6],[5.6,-7.6],[-5.6,7.6],[5.6,7.6],
+                        [-1,11],[1,15],[-1,19],[1,23],[-2.6,30.6],[2.6,30.6]]){
+    const sp=new THREE.Sprite(new THREE.SpriteMaterial({
+      map:warmGlow, blending:THREE.AdditiveBlending, depthWrite:false, opacity:0.85 }));
+    sp.scale.setScalar(1.0);
+    sp.position.set(lx, DECK_Y+1.15, lz);
+    sp.userData.p=Math.random()*10;
+    scene.add(sp); lanterns.push(sp);
+  }
+
+  /* ============ 海中へ降りる階段とガラス観覧室 ============ */
+  let causticCtx=null, causticTex=null, bubbles=null, bubBase=null, causticTimer=0;
+  const STAIR={x1:6,x2:14,z1:1.0,z2:3.2,yTop:DECK_Y,yBot:-2.6};
+  const ROOM={x1:14,x2:22,z1:-1.8,z2:5.8,y:-2.6};
+  {
+    // 段板(水面をくぐって降りていく)
+    const steps=12, run=(STAIR.x2-STAIR.x1)/steps, drop=(STAIR.yTop-STAIR.yBot)/steps;
+    for(let i=0;i<steps;i++){
+      const st=new THREE.Mesh(new THREE.BoxGeometry(run+0.04,0.12,2.3), woodMat);
+      st.position.set(STAIR.x1+run*(i+0.5), STAIR.yTop-drop*(i+1)+0.06, 2.1);
+      scene.add(st);
+    }
+    // 手すり(両側・斜め)
+    const L=Math.hypot(STAIR.x2-STAIR.x1, STAIR.yTop-STAIR.yBot);
+    const ang=Math.atan2(STAIR.yTop-STAIR.yBot, STAIR.x2-STAIR.x1);
+    [1.02,3.18].forEach(rz=>{
+      const hr=new THREE.Mesh(new THREE.BoxGeometry(L,0.07,0.07), darkWood);
+      hr.position.set((STAIR.x1+STAIR.x2)/2, (STAIR.yTop+STAIR.yBot)/2+0.95, rz);
+      hr.rotation.z=-ang;
+      scene.add(hr);
+      for(let i=0;i<=4;i++){
+        const u=i/4;
+        const p=new THREE.Mesh(new THREE.CylinderGeometry(0.04,0.04,0.95,6), darkWood);
+        p.position.set(STAIR.x1+(STAIR.x2-STAIR.x1)*u,
+          STAIR.yTop-(STAIR.yTop-STAIR.yBot)*u+0.48, rz);
+        scene.add(p);
+      }
+    });
+    // 観覧室: 床・柱・ガラス
+    const rw=ROOM.x2-ROOM.x1, rd=ROOM.z2-ROOM.z1;
+    const fl=new THREE.Mesh(new THREE.BoxGeometry(rw,0.2,rd), woodMat);
+    fl.position.set((ROOM.x1+ROOM.x2)/2, ROOM.y-0.1, (ROOM.z1+ROOM.z2)/2);
+    scene.add(fl);
+    const glassMat=new THREE.MeshPhongMaterial({ color:0xbfe8ff, transparent:true,
+      opacity:0.12, shininess:120, specular:0xffffff, depthWrite:false, side:THREE.DoubleSide });
+    const H=2.5;
+    function glassWall(w,cx,cz,ry){
+      const g=new THREE.Mesh(new THREE.PlaneGeometry(w,H), glassMat);
+      g.position.set(cx, ROOM.y+H/2, cz); g.rotation.y=ry;
+      scene.add(g);
+    }
+    glassWall(rd, ROOM.x2, (ROOM.z1+ROOM.z2)/2, -Math.PI/2);   // 沖側の大窓
+    glassWall(rw, (ROOM.x1+ROOM.x2)/2, ROOM.z1, 0);
+    glassWall(rw, (ROOM.x1+ROOM.x2)/2, ROOM.z2, Math.PI);
+    glassWall(1.0-ROOM.z1, ROOM.x1, (ROOM.z1+1.0)/2, Math.PI/2);  // 入口左脇
+    glassWall(ROOM.z2-3.2, ROOM.x1, (3.2+ROOM.z2)/2, Math.PI/2);  // 入口右脇
+    // ガラス天井(水面のすぐ下)
+    const roofG=new THREE.Mesh(new THREE.PlaneGeometry(rw,rd), glassMat);
+    roofG.rotation.x=Math.PI/2;
+    roofG.position.set((ROOM.x1+ROOM.x2)/2, ROOM.y+H, (ROOM.z1+ROOM.z2)/2);
+    scene.add(roofG);
+    // 柱
+    for(const c of [[ROOM.x1,ROOM.z1],[ROOM.x2,ROOM.z1],[ROOM.x1,ROOM.z2],[ROOM.x2,ROOM.z2]]){
+      const p=new THREE.Mesh(new THREE.CylinderGeometry(0.1,0.1,H,7), darkWood);
+      p.position.set(c[0], ROOM.y+H/2, c[1]);
+      scene.add(p);
+    }
+    // 観覧ベンチ
+    const bench=new THREE.Mesh(new THREE.BoxGeometry(0.7,0.45,2.6), darkWood);
+    bench.position.set(ROOM.x1+1.2, ROOM.y+0.22, 2.0);
+    scene.add(bench);
+    const bcush=new THREE.Mesh(new THREE.BoxGeometry(0.66,0.14,2.5),
+      new THREE.MeshLambertMaterial({ color:0xF3E6D0 }));
+    bcush.position.set(ROOM.x1+1.2, ROOM.y+0.52, 2.0);
+    scene.add(bcush);
+    // 床にゆらめく水の光(コースティクス)
+    const cc=document.createElement('canvas'); cc.width=cc.height=256;
+    causticCtx=cc.getContext('2d');
+    causticTex=new THREE.CanvasTexture(cc);
+    const caus=new THREE.Mesh(new THREE.PlaneGeometry(rw-0.4, rd-0.4),
+      new THREE.MeshBasicMaterial({ map:causticTex, transparent:true, opacity:0.4,
+        blending:THREE.AdditiveBlending, depthWrite:false }));
+    caus.rotation.x=-Math.PI/2;
+    caus.position.set((ROOM.x1+ROOM.x2)/2, ROOM.y+0.03, (ROOM.z1+ROOM.z2)/2);
+    scene.add(caus);
+    // 大窓の外を昇っていく泡
+    {
+      const n=90; bubBase=new Float32Array(n*3);
+      for(let i=0;i<n;i++){
+        bubBase[i*3]=ROOM.x2+0.4+Math.random()*5;
+        bubBase[i*3+1]=-6.2+Math.random()*6;
+        bubBase[i*3+2]=ROOM.z1-3+Math.random()*(rd+6);
+      }
+      const g=new THREE.BufferGeometry();
+      g.setAttribute('position', new THREE.BufferAttribute(bubBase.slice(),3));
+      bubbles=new THREE.Points(g,new THREE.PointsMaterial({
+        color:0xd8f8ff, size:0.07, transparent:true, opacity:0.7,
+        blending:THREE.AdditiveBlending, depthWrite:false }));
+      scene.add(bubbles);
+    }
+  }
+
+  /* ============ 家具(座る場所) ============ */
+  const SEATS=[
+    { x:-3.4, z:-4.2, yaw:Math.PI/2, name:'デイベッド', eye:1.05 },
+    { x: 3.2, z: 3.0, yaw:Math.PI/2, name:'クッション', eye:0.9 },
+    { x: 0,   z:29.2, yaw:Math.PI/2, name:'展望デッキ', eye:0.9 },
+    { x:15.2, z: 2.0, yaw:-Math.PI/2, name:'海中ベンチ', eye:1.0 }
+  ];
+  {
+    // デイベッド
+    const base=new THREE.Mesh(new THREE.BoxGeometry(2.6,0.4,1.7), darkWood);
+    base.position.set(-3.4, DECK_Y+0.2, -4.2); scene.add(base);
+    const mat1=new THREE.MeshLambertMaterial({ color:0xF3E6D0 });
+    const cush=new THREE.Mesh(new THREE.BoxGeometry(2.5,0.2,1.6), mat1);
+    cush.position.set(-3.4, DECK_Y+0.5, -4.2); scene.add(cush);
+    const back=new THREE.Mesh(new THREE.BoxGeometry(0.2,0.7,1.6), mat1);
+    back.position.set(-2.2, DECK_Y+0.85, -4.2); scene.add(back);
+    // 床クッション×2
+    const cmat=new THREE.MeshLambertMaterial({ color:0xD98A5E });
+    for(const [cx,cz] of [[3.2,3.0],[0,29.2]]){
+      const c1=new THREE.Mesh(new THREE.CylinderGeometry(0.55,0.6,0.28,10), cmat);
+      c1.position.set(cx, DECK_Y+0.14, cz); scene.add(c1);
+    }
+    // ローテーブル+飲み物
+    const tb=new THREE.Mesh(new THREE.CylinderGeometry(0.45,0.45,0.08,10), darkWood);
+    tb.position.set(-3.3, DECK_Y+0.5, -2.6); scene.add(tb);
+    const leg=new THREE.Mesh(new THREE.CylinderGeometry(0.06,0.08,0.5,6), darkWood);
+    leg.position.set(-3.3, DECK_Y+0.25, -2.6); scene.add(leg);
+    const drink=new THREE.Mesh(new THREE.CylinderGeometry(0.07,0.05,0.2,8),
+      new THREE.MeshPhongMaterial({ color:0xff8a4a, transparent:true, opacity:0.75 }));
+    drink.position.set(-3.3, DECK_Y+0.64, -2.6); scene.add(drink);
+    const straw=new THREE.Mesh(new THREE.CylinderGeometry(0.008,0.008,0.24,4),
+      new THREE.MeshLambertMaterial({ color:0xffe0a0 }));
+    straw.position.set(-3.26, DECK_Y+0.78, -2.58); straw.rotation.z=0.3; scene.add(straw);
+    // 枕×2とたたんだタオル
+    const pilMat=new THREE.MeshLambertMaterial({ color:0xFBF4E6 });
+    [[-3.85],[-4.55]].forEach((pz,i)=>{
+      const pil=new THREE.Mesh(new THREE.BoxGeometry(0.55,0.14,0.4), pilMat);
+      pil.position.set(-2.5, DECK_Y+0.67, pz[0]);
+      pil.rotation.y=(i? -0.12:0.1); pil.rotation.z=-0.14;
+      scene.add(pil);
+    });
+    const towel=new THREE.Mesh(new THREE.BoxGeometry(0.5,0.07,0.36),
+      new THREE.MeshLambertMaterial({ color:0xD98A5E }));
+    towel.position.set(-4.35, DECK_Y+0.64, -4.2); scene.add(towel);
+    // 蚊帳(デイベッドの上、白い薄布のキャノピー)
+    const net=new THREE.Mesh(
+      new THREE.ConeGeometry(1.75, 2.3, 12, 1, true),
+      new THREE.MeshLambertMaterial({ color:0xFFFFFF, transparent:true,
+        opacity:0.16, side:THREE.DoubleSide, depthWrite:false }));
+    net.position.set(-3.4, DECK_Y+1.85, -4.2);
+    scene.add(net);
+    const netTie=new THREE.Mesh(new THREE.CylinderGeometry(0.015,0.015,0.5,4), darkWood);
+    netTie.position.set(-3.4, DECK_Y+3.2, -4.2); scene.add(netTie);
+    // 観葉植物(鉢+幹+葉)をデッキ前方の両角に
+    for(const px of [-5,5]){
+      const pot=new THREE.Mesh(new THREE.CylinderGeometry(0.3,0.24,0.5,10),
+        new THREE.MeshLambertMaterial({ color:0xa3542e }));
+      pot.position.set(px, DECK_Y+0.25, 6.6); scene.add(pot);
+      const trunk=new THREE.Mesh(new THREE.CylinderGeometry(0.04,0.06,0.8,6),
+        new THREE.MeshLambertMaterial({ color:0x5a4020 }));
+      trunk.position.set(px, DECK_Y+0.9, 6.6); scene.add(trunk);
+      for(let i=0;i<6;i++){
+        const a=i/6*Math.PI*2;
+        const leaf=new THREE.Mesh(new THREE.ConeGeometry(0.11,1.25,5),
+          new THREE.MeshLambertMaterial({ color:0x2e6b3e }));
+        leaf.scale.z=0.28;
+        leaf.position.set(px+Math.cos(a)*0.42, DECK_Y+1.5, 6.6+Math.sin(a)*0.42);
+        leaf.rotation.z=Math.cos(a)*1.1;
+        leaf.rotation.x=-Math.sin(a)*1.1;
+        scene.add(leaf);
+      }
+    }
+    // クッション席のパラソル
+    const upole=new THREE.Mesh(new THREE.CylinderGeometry(0.035,0.045,2.6,8), darkWood);
+    upole.position.set(4.2, DECK_Y+1.3, 3.7); upole.rotation.z=-0.1;
+    scene.add(upole);
+    const ucan=new THREE.Mesh(new THREE.ConeGeometry(1.55,0.55,10),
+      new THREE.MeshLambertMaterial({ color:0xF3E2C8, side:THREE.DoubleSide }));
+    ucan.position.set(4.33, DECK_Y+2.65, 3.7); ucan.rotation.z=-0.1;
+    scene.add(ucan);
+  }
+
+  /* ============ 幻想モード(くらげ・光る魚) ============ */
+  const fantasyGroup=new THREE.Group();
+  fantasyGroup.visible=false;
+  scene.add(fantasyGroup);
+  const jellies=[];
+  for(let i=0;i<9;i++){
+    const j=new THREE.Group();
+    const col= i%2? 0x8fd8ff : 0xffa0d8;
+    const dome=new THREE.Mesh(
+      new THREE.SphereGeometry(0.32,12,8,0,Math.PI*2,0,Math.PI/2),
+      new THREE.MeshPhongMaterial({ color:col, emissive:col, emissiveIntensity:0.6,
+        transparent:true, opacity:0.5, depthWrite:false }));
+    j.add(dome);
+    for(let k=0;k<5;k++){
+      const tGeo=new THREE.CylinderGeometry(0.008,0.004,0.6,3);
+      const tm=new THREE.Mesh(tGeo, new THREE.MeshBasicMaterial({
+        color:col, transparent:true, opacity:0.4 }));
+      const a=k/5*Math.PI*2;
+      tm.position.set(Math.cos(a)*0.18, -0.3, Math.sin(a)*0.18);
+      j.add(tm);
+    }
+    const gl=new THREE.Sprite(new THREE.SpriteMaterial({
+      map: i%2? cyanGlow:glowTexture('rgba(255,160,216,1)'),
+      blending:THREE.AdditiveBlending, depthWrite:false, opacity:0.6 }));
+    gl.scale.setScalar(1.4); j.add(gl);
+    j.userData={ a:Math.random()*Math.PI*2, r:4+Math.random()*10,
+      y:1.5+Math.random()*5, s:0.05+Math.random()*0.1, ph:Math.random()*10 };
+    fantasyGroup.add(j); jellies.push(j);
+  }
+  // 夜光虫のきらめき
+  let plankton, plkBase;
+  {
+    const n=160; plkBase=new Float32Array(n*3);
+    for(let i=0;i<n;i++){
+      const a=Math.random()*Math.PI*2, r=6+Math.random()*26;
+      plkBase[i*3]=Math.cos(a)*r;
+      plkBase[i*3+1]=0.15;
+      plkBase[i*3+2]=Math.sin(a)*r;
+    }
+    const g=new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.BufferAttribute(plkBase.slice(),3));
+    plankton=new THREE.Points(g,new THREE.PointsMaterial({
+      color:0x8fffe8, size:0.12, transparent:true, opacity:0.85,
+      blending:THREE.AdditiveBlending, depthWrite:false }));
+    fantasyGroup.add(plankton);
+  }
+
+  /* ============ コンパニオン「ミナモ」 ============ */
+  const minamo=new THREE.Group();
+  {
+    const orb=new THREE.Mesh(new THREE.SphereGeometry(0.09,12,10),
+      new THREE.MeshBasicMaterial({ color:0xbffff0 }));
+    minamo.add(orb);
+    const gl=new THREE.Sprite(new THREE.SpriteMaterial({
+      map:cyanGlow, blending:THREE.AdditiveBlending, depthWrite:false, opacity:0.85 }));
+    gl.scale.setScalar(0.9); minamo.add(gl);
+    const ring=new THREE.Mesh(new THREE.TorusGeometry(0.16,0.008,6,24),
+      new THREE.MeshBasicMaterial({ color:0x8fffe8, transparent:true, opacity:0.6 }));
+    minamo.add(ring);
+    minamo.userData.ring=ring;
+    minamo.position.set(3.2, DECK_Y+1.5, -6.2);
+    scene.add(minamo);
+  }
+  // 吹き出し
+  const spc=document.createElement('canvas'); spc.width=768; spc.height=256;
+  const spx=spc.getContext('2d');
+  const spTex=new THREE.CanvasTexture(spc);
+  const bubble=new THREE.Sprite(new THREE.SpriteMaterial({
+    map:spTex, transparent:true, depthWrite:false, opacity:0 }));
+  bubble.scale.set(2.2,0.73,1);
+  scene.add(bubble);
+  let bubbleT=0;
+  function wrapJP(text,n){
+    const out=[]; let cur='';
+    for(const ch of text){
+      cur+=ch;
+      if(cur.length>=n && ('、。!?」…——'.includes(ch)||cur.length>=n+4)){out.push(cur);cur='';}
+    }
+    if(cur) out.push(cur);
+    return out;
+  }
+  function say(text){
+    spx.clearRect(0,0,768,256);
+    spx.fillStyle='rgba(18,24,30,.7)';
+    spx.strokeStyle='rgba(143,255,232,.5)';
+    spx.lineWidth=3;
+    spx.beginPath();
+    if(spx.roundRect) spx.roundRect(8,8,752,200,26); else spx.rect(8,8,752,200);
+    spx.fill(); spx.stroke();
+    spx.beginPath();
+    spx.moveTo(350,208); spx.lineTo(390,208); spx.lineTo(364,244); spx.closePath();
+    spx.fillStyle='rgba(18,24,30,.7)'; spx.fill();
+    spx.fillStyle='#F2FBF6';
+    spx.font='500 33px "Zen Kaku Gothic New", sans-serif';
+    spx.textAlign='left'; spx.textBaseline='top';
+    wrapJP(text,19).slice(0,3).forEach((l,i)=> spx.fillText(l,36,34+i*50));
+    spTex.needsUpdate=true;
+    bubble.material.opacity=1;
+    bubbleT=Math.max(3.2, text.length*0.13);
+    speak(text);
+  }
+  // ミナモは静か: 挨拶1回 + ヒント1回 + 応答のみ
+  const TALK_LINES=[
+    'ん、なあに?……ふふ、なんでもないなら、それがいちばん。',
+    '波の音、ずっと聞いてると呼吸がそろってくるよ。',
+    '桟橋の先、風が少しだけ強くて気持ちいいの。',
+    '夕日は急がないから、あなたも急がなくていいよ。',
+    'デイベッド、寝転ぶと空しか見えなくなるよ。',
+    '……ないしょだけど、夜光虫はくすぐったがり。'
+  ];
+  let talkIdx=0;
+
+  /* ============ 音(波・声) ============ */
+  let voiceOn=true;
+  function speak(text){
+    if(!voiceOn || !('speechSynthesis' in window)) return;
+    speechSynthesis.cancel();
+    const u=new SpeechSynthesisUtterance(text);
+    u.lang='ja-JP'; u.rate=0.95; u.pitch=1.25; u.volume=0.9;
+    const vs=speechSynthesis.getVoices().filter(v=>v.lang&&v.lang.startsWith('ja'));
+    if(vs.length) u.voice=vs[0];
+    speechSynthesis.speak(u);
+  }
+  if('speechSynthesis' in window) speechSynthesis.getVoices();
+
+  let audio=null, wavesOn=true, waveNodes=null;
+  function startWaves(){
+    if(!wavesOn || waveNodes) return;
+    if(!audio) audio=new (window.AudioContext||window.webkitAudioContext)();
+    const len=audio.sampleRate*3;
+    const buf=audio.createBuffer(1,len,audio.sampleRate);
+    const d=buf.getChannelData(0);
+    let last=0;
+    for(let i=0;i<len;i++){ // ブラウンノイズ寄り(波向き)
+      const w=Math.random()*2-1;
+      last=(last+0.02*w)/1.02;
+      d[i]=last*3.5;
+    }
+    const src=audio.createBufferSource();
+    src.buffer=buf; src.loop=true;
+    const lp=audio.createBiquadFilter(); lp.type='lowpass'; lp.frequency.value=520;
+    const g=audio.createGain(); g.gain.value=0.12;
+    // 寄せては返すLFO
+    const lfo=audio.createOscillator(); lfo.frequency.value=0.09;
+    const lfoG=audio.createGain(); lfoG.gain.value=0.07;
+    lfo.connect(lfoG).connect(g.gain);
+    src.connect(lp).connect(g).connect(audio.destination);
+    src.start(); lfo.start();
+    waveNodes={g};
+  }
+  function stopWaves(){
+    if(waveNodes){ if(audio){audio.close(); audio=null;} waveNodes=null; }
+  }
+
+  /* ============ モード切替(部屋への合図) ============ */
+  let glassOpen=false, fantasyOn=false;
+  const glassBtn=document.getElementById('glass');
+  const fantasyBtn=document.getElementById('fantasy');
+  function setGlass(open, silent){
+    glassOpen=open;
+    glassCover.visible=!open;
+    uwLight.intensity=open?0.9:0;
+    glassBtn.classList.toggle('on', open);
+    glassBtn.textContent=open?'床を閉じる':'海の中を見たい';
+    if(!silent) say(open?'床、開けるね。……ほら、魚。':'閉じておくね。');
+  }
+  function setFantasy(on, silent){
+    fantasyOn=on;
+    fantasyGroup.visible=on;
+    for(const m of fishMats) m.emissiveIntensity=on?0.9:0.1;
+    fantasyBtn.classList.toggle('on', on);
+    fantasyBtn.textContent=on?'幻想を消す':'もっと幻想的に';
+    if(!silent) say(on?'じゃあ、少しだけ魔法を。':'魔法はおしまい。現実も、悪くないでしょ。');
+  }
+  glassBtn.addEventListener('click', ()=> started && setGlass(!glassOpen));
+  fantasyBtn.addEventListener('click', ()=> started && setFantasy(!fantasyOn));
+  function diveToUnderwater(withFantasy){
+    if(!started) begin();
+    if(seated) standUp();
+    setGlass(true, true);
+    if(withFantasy) setFantasy(true, true);
+    const yawToWindow=-Math.PI/2;
+    dolly.position.x=18.2;
+    dolly.position.z=2.0;
+    dolly.rotation.y=yawToWindow;
+    yaw=yawToWindow;
+    pitch=0;
+    wentUnder=true;
+    say(withFantasy
+      ? 'HMDダイブ準備完了。ここからは頭を動かして、海の中をのぞいてみて。'
+      : '海中観覧室へどうぞ。大窓の向こう、クジラが回ってくるよ。');
+  }
+  document.getElementById('dive').addEventListener('click', ()=> started && diveToUnderwater(false));
+  document.getElementById('talk').addEventListener('click', ()=>{
+    if(!started) return;
+    say(TALK_LINES[talkIdx % TALK_LINES.length]); talkIdx++;
+  });
+  const sndBtn=document.getElementById('snd');
+  sndBtn.addEventListener('click', ()=>{
+    wavesOn=!wavesOn;
+    sndBtn.textContent='波音 '+(wavesOn?'ON':'OFF');
+    if(wavesOn) startWaves(); else stopWaves();
+  });
+  const voiceBtn=document.getElementById('voice');
+  voiceBtn.addEventListener('click', ()=>{
+    voiceOn=!voiceOn;
+    voiceBtn.textContent='声 '+(voiceOn?'ON':'OFF');
+    if(!voiceOn) speechSynthesis.cancel();
+  });
+
+  /* ============ 座る ============ */
+  let seated=false, nearSeat=null;
+  const sitTip=document.getElementById('sitTip');
+  const sitBtn=document.getElementById('sit');
+  function trySit(){
+    if(seated){ standUp(); return; }
+    let best=null, bd=2.2;
+    for(const s of SEATS){
+      const d=Math.hypot(dolly.position.x-s.x, dolly.position.z-s.z);
+      if(d<bd){ bd=d; best=s; }
+    }
+    if(!best) best=SEATS[0]; // ボタンからは最寄りへ
+    seated=best;
+    dolly.position.x=best.x; dolly.position.z=best.z;
+    dolly.rotation.y=best.yaw; yaw=best.yaw; pitch=0;
+    sitBtn.textContent='立つ';
+  }
+  function standUp(){
+    seated=false;
+    sitBtn.textContent='座る';
+  }
+  sitBtn.addEventListener('click', ()=> started && trySit());
+
+  /* ============ 操作 ============ */
+  let yaw=Math.PI/2, pitch=0;   // 最初から夕日の方角を向く
+  const keys={};
+  addEventListener('keydown', e=>{
+    keys[e.code]=true;
+    if(started && e.code==='KeyE') trySit();
+    if(started && e.code==='KeyT'){
+      say(TALK_LINES[talkIdx % TALK_LINES.length]); talkIdx++;
+    }
+  });
+  addEventListener('keyup', e=>keys[e.code]=false);
+  renderer.domElement.addEventListener('click', ()=>{
+    if(!isTouch && !renderer.xr.isPresenting && started &&
+       document.pointerLockElement!==renderer.domElement){
+      renderer.domElement.requestPointerLock();
+    }
+  });
+  addEventListener('mousemove', e=>{
+    if(document.pointerLockElement===renderer.domElement){
+      yaw-=e.movementX*0.0022;
+      pitch-=e.movementY*0.0022;
+      pitch=Math.max(-1.35,Math.min(1.35,pitch));
+    }
+  });
+  const stickEl=document.getElementById('stick');
+  const knobEl=document.getElementById('knob');
+  let moveVec={x:0,y:0}, stickId=null, stickOrigin=null, lookId=null, lookLast=null;
+  addEventListener('touchstart', e=>{
+    if(!started) return;
+    for(const t of e.changedTouches){
+      if(t.clientY>innerHeight-96) continue;
+      if(t.clientX<innerWidth/2 && stickId===null){
+        stickId=t.identifier; stickOrigin={x:t.clientX,y:t.clientY};
+        stickEl.style.display='block';
+        stickEl.style.left=(t.clientX-55)+'px';
+        stickEl.style.top=(t.clientY-55)+'px';
+      } else if(lookId===null){
+        lookId=t.identifier; lookLast={x:t.clientX,y:t.clientY};
+      }
+    }
+  },{passive:true});
+  addEventListener('touchmove', e=>{
+    for(const t of e.changedTouches){
+      if(t.identifier===stickId){
+        let dx=t.clientX-stickOrigin.x, dy=t.clientY-stickOrigin.y;
+        const len=Math.hypot(dx,dy), max=50;
+        if(len>max){dx=dx/len*max;dy=dy/len*max;}
+        moveVec.x=dx/max; moveVec.y=dy/max;
+        knobEl.style.transform='translate(calc(-50% + '+dx+'px), calc(-50% + '+dy+'px))';
+      } else if(t.identifier===lookId){
+        yaw-=(t.clientX-lookLast.x)*0.005;
+        pitch-=(t.clientY-lookLast.y)*0.005;
+        pitch=Math.max(-1.35,Math.min(1.35,pitch));
+        lookLast={x:t.clientX,y:t.clientY};
+      }
+    }
+  },{passive:true});
+  addEventListener('touchend', e=>{
+    for(const t of e.changedTouches){
+      if(t.identifier===stickId){
+        stickId=null; moveVec.x=moveVec.y=0;
+        stickEl.style.display='none';
+        knobEl.style.transform='translate(-50%,-50%)';
+      }
+      if(t.identifier===lookId) lookId=null;
+    }
+  });
+
+  /* ============ 歩行可能エリア ============ */
+  const WALK_RECTS=[
+    {x1:-5.7,x2:5.7,z1:-7.7,z2:7.7},
+    {x1:-1.0,x2:1.0,z1:7.7,z2:26.2},
+    {x1:-2.8,x2:2.8,z1:26.2,z2:30.7},
+    {x1:5.7,x2:14.0,z1:1.15,z2:3.05},   // 海中への階段
+    {x1:14.0,x2:21.6,z1:-1.5,z2:5.5}    // ガラス観覧室
+  ];
+  function inWalk(x,z){
+    return WALK_RECTS.some(r=> x>=r.x1&&x<=r.x2&&z>=r.z1&&z<=r.z2);
+  }
+  function floorY(x,z){
+    if(x>=5.7&&x<=14&&z>=1.0&&z<=3.2){
+      const u=Math.min(1,Math.max(0,(x-6)/(14-6)));
+      return DECK_Y+(-2.6-DECK_Y)*u;
+    }
+    if(x>=14&&x<=22&&z>=-1.8&&z<=5.8) return -2.6;
+    return DECK_Y;
+  }
+
+  /* ============ 開始 / VR ============ */
+  const startEl=document.getElementById('start');
+  const bar=document.getElementById('bar');
+  const helpEl=document.getElementById('help');
+  const xrStatusEl=document.getElementById('xrstatus');
+  let started=false, hintDone=false, hintTimer=26;
+  // 入室した瞬間、デイベッドに座って夕日を見ている状態から始まる
+  dolly.position.set(SEATS[0].x, 0, SEATS[0].z);
+  dolly.rotation.y=Math.PI/2;
+
+  function begin(){
+    if(started) return;
+    started=true;
+    seated=SEATS[0];
+    sitBtn.textContent='立つ';
+    startEl.classList.add('gone');
+    bar.classList.add('show');
+    helpEl.textContent=isTouch
+      ? '左ドラッグ=移動 / 右ドラッグ=見回し / 東側の階段から海の中へ'
+      : 'クリック=視点 / WASD=移動 / E=座る / T=話す / 東側の階段から海の中へ';
+    helpEl.classList.add('show');
+    setTimeout(()=>helpEl.classList.remove('show'),8000);
+    startWaves();
+    setTimeout(()=>say('いらっしゃい。ここは時間がゆっくり流れるの。どうぞ、好きに過ごして。'), 1200);
+  }
+  document.getElementById('enter').addEventListener('click', begin);
+
+  function setXrStatus(text){
+    xrStatusEl.textContent=text||'';
+    xrStatusEl.hidden=!text;
+  }
+  const vrBtn=document.getElementById('entervr');
+  if(!window.isSecureContext){
+    setXrStatus('HMDで入るにはHTTPS配信が必要です。Questなどでは、このHTMLをHTTPSサーバーに置いてブラウザから開くとWebXRボタンが出ます。');
+  } else if(navigator.xr && navigator.xr.isSessionSupported){
+    navigator.xr.isSessionSupported('immersive-vr').then(ok=>{
+      if(ok){
+        vrBtn.style.display='';
+        setXrStatus('HMD対応ブラウザなら「HMDでダイブ」から海中観覧室へ直接入れます。');
+      } else {
+        setXrStatus('このブラウザではimmersive-vrが使えません。HMD内ブラウザ、またはWebXR対応ブラウザで開いてください。');
+      }
+    }).catch(()=>{
+      setXrStatus('WebXR対応の確認に失敗しました。HMD内ブラウザでHTTPS配信のURLを開くと試せます。');
+    });
+  } else {
+    setXrStatus('この環境ではWebXR APIが見つかりません。HMD内ブラウザ、またはWebXR対応ブラウザで開いてください。');
+  }
+  async function enterVRDive(){
+    try{
+      const session=await navigator.xr.requestSession('immersive-vr',{
+        optionalFeatures:['local-floor','bounded-floor','hand-tracking']
+      });
+      renderer.xr.setSession(session);
+      begin();
+      diveToUnderwater(true);
+      // トリガー: 席の近くなら座る/立つ、遠ければミナモに一言
+      session.addEventListener('select', ()=>{
+        let near=false;
+        for(const s of SEATS){
+          if(Math.hypot(dolly.position.x-s.x,dolly.position.z-s.z)<2.2){near=true;break;}
+        }
+        if(near||seated) trySit();
+        else { say(TALK_LINES[talkIdx%TALK_LINES.length]); talkIdx++; }
+      });
+      // グリップ: 通常 → 海の中 → 海の中+幻想 → 通常
+      session.addEventListener('squeeze', ()=>{
+        if(!glassOpen){ setGlass(true); }
+        else if(!fantasyOn){ setFantasy(true); }
+        else { setFantasy(false); setGlass(false); }
+      });
+      session.addEventListener('end', ()=>{
+        say('おかえり。HMDを外しても、海はここに残しておくね。');
+      });
+    }catch(e){
+      setXrStatus('VRセッションを開始できませんでした。HMD内ブラウザでHTTPSのページとして開いているか確認してください。');
+    }
+  }
+  vrBtn.addEventListener('click', enterVRDive);
+
+  /* ============ ループ ============ */
+  const clock=new THREE.Clock();
+  let snapCooldown=0;
+  const fwd=new THREE.Vector3();
+  const headPos=new THREE.Vector3();
+  const fogSun=new THREE.Color(0xd88a5e), fogSea=new THREE.Color(0x0a4a5e);
+  let fogD=0.0035, wentUnder=false;
+
+  renderer.setAnimationLoop(()=>{
+    const dt=Math.min(clock.getDelta(),0.05);
+    const t=clock.elapsedTime;
+    const inVR=renderer.xr.isPresenting;
+
+    // ---- 入力 ----
+    let mx=0,mz=0;
+    if(!inVR){
+      if(keys['KeyW'])mz-=1; if(keys['KeyS'])mz+=1;
+      if(keys['KeyA'])mx-=1; if(keys['KeyD'])mx+=1;
+      mx+=moveVec.x; mz+=moveVec.y;
+      camera.rotation.set(pitch,0,0);
+      dolly.rotation.y=yaw;
+    } else {
+      const session=renderer.xr.getSession();
+      if(session){
+        for(const src of session.inputSources){
+          if(!src.gamepad) continue;
+          const ax=src.gamepad.axes;
+          const sx2=ax[2]||0, sy2=ax[3]||0, sx0=ax[0]||0, sy0=ax[1]||0;
+          const sx=Math.abs(sx2)>Math.abs(sx0)?sx2:sx0;
+          const sy=Math.abs(sy2)>Math.abs(sy0)?sy2:sy0;
+          if(src.handedness==='left'){mx+=sx;mz+=sy;}
+          else if(src.handedness==='right'){
+            snapCooldown-=dt;
+            if(Math.abs(sx)>0.6 && snapCooldown<=0){
+              dolly.rotation.y-=Math.sign(sx)*Math.PI/6;
+              snapCooldown=0.35;
+            } else if(Math.abs(sx)<0.3 && snapCooldown>0) snapCooldown=0;
+          }
+        }
+      }
+    }
+    const len=Math.hypot(mx,mz);
+    if(len>0.12){
+      if(seated) standUp();          // 動いたら立ち上がる
+      const speed=2.6*dt;            // ゆったり歩く
+      (inVR ? renderer.xr.getCamera(camera) : camera).getWorldDirection(fwd);
+      fwd.y=0; fwd.normalize();
+      const right=new THREE.Vector3(fwd.z,0,-fwd.x);
+      const dx=(-(mz/Math.max(len,1))*fwd.x - (mx/Math.max(len,1))*right.x)*speed;
+      const dz=(-(mz/Math.max(len,1))*fwd.z - (mx/Math.max(len,1))*right.z)*speed;
+      if(inWalk(dolly.position.x+dx, dolly.position.z)) dolly.position.x+=dx;
+      if(inWalk(dolly.position.x, dolly.position.z+dz)) dolly.position.z+=dz;
+    }
+    // 高さ(デッキ・階段・海中室でなめらかに追従)
+    const fy=floorY(dolly.position.x, dolly.position.z);
+    if(inVR){
+      dolly.position.y += (fy - dolly.position.y)*Math.min(dt*8,1);
+    } else {
+      const eye = seated ? seated.eye : 1.6;
+      dolly.position.y += (fy+eye - dolly.position.y)*Math.min(dt*8,1);
+    }
+    // 席の近くならヒント表示(非VR)
+    if(!inVR && started && !seated){
+      nearSeat=null;
+      for(const s of SEATS){
+        if(Math.hypot(dolly.position.x-s.x,dolly.position.z-s.z)<2.0){nearSeat=s;break;}
+      }
+      sitTip.classList.toggle('show', !!nearSeat);
+    } else sitTip.classList.remove('show');
+
+    // ---- 海 ----
+    for(const piece of seaPieces){
+      const pos=piece.geometry.attributes.position;
+      for(let i=0;i<pos.count;i++){
+        pos.setY(i, wave(pos.getX(i), pos.getZ(i), t));
+      }
+      pos.needsUpdate=true;
+      piece.geometry.computeVertexNormals();
+    }
+    glitter.material.opacity=0.24+Math.sin(t*0.7)*0.08;
+
+    // ---- 魚 ----
+    for(const f of fishes){
+      const u=f.userData;
+      const a=t*u.sp+u.ph;
+      f.position.set(Math.cos(a)*u.r, u.y+Math.sin(t*1.3+u.ph)*0.15, Math.sin(a)*u.r*1.3);
+      f.rotation.y=-a+(u.sp>0?0:Math.PI);
+    }
+
+    // ---- 幻想モード ----
+    if(fantasyOn){
+      for(const j of jellies){
+        const u=j.userData;
+        u.a+=u.s*dt*0.5;
+        j.position.set(Math.cos(u.a)*u.r,
+          u.y+Math.sin(t*0.5+u.ph)*0.8, Math.sin(u.a)*u.r);
+        j.scale.y=1+Math.sin(t*2+u.ph)*0.12;   // 傘の脈動
+      }
+      const pp=plankton.geometry.attributes.position;
+      for(let i=0;i<pp.count;i++){
+        pp.setY(i, 0.12+Math.abs(Math.sin(t*0.8+i))*0.1);
+      }
+      pp.needsUpdate=true;
+      plankton.material.opacity=0.6+Math.sin(t*2)*0.25;
+    }
+
+    // ---- クジラの親子 ----
+    {
+      const a=t*0.08;
+      whalePrev.copy(whale.position);
+      whale.position.set(16+Math.cos(a)*20, -4.2+Math.sin(t*0.4)*0.8, Math.sin(a)*15);
+      let dx=whale.position.x-whalePrev.x, dz=whale.position.z-whalePrev.z;
+      if(Math.hypot(dx,dz)>1e-4) whale.rotation.y=Math.atan2(-dz,dx);
+      whale.rotation.z=Math.sin(t*0.4)*0.05;
+      whale.userData.tail.rotation.z=Math.sin(t*1.6)*0.35;
+      for(const sp of whale.userData.spots)
+        sp.material.opacity=0.4+Math.sin(t*2+sp.userData.p)*0.3;
+      const a2=a+0.35;
+      calfPrev.copy(calf.position);
+      calf.position.set(16+Math.cos(a2)*17, -3.0+Math.sin(t*0.5+1)*0.7, Math.sin(a2)*12.5);
+      dx=calf.position.x-calfPrev.x; dz=calf.position.z-calfPrev.z;
+      if(Math.hypot(dx,dz)>1e-4) calf.rotation.y=Math.atan2(-dz,dx);
+      calf.userData.tail.rotation.z=Math.sin(t*2.2)*0.4;
+      for(const sp of calf.userData.spots)
+        sp.material.opacity=0.4+Math.sin(t*2.5+sp.userData.p)*0.3;
+    }
+    // ---- 光る魚の群れ ----
+    for(const s of schools){
+      const u=s.userData;
+      const ca=t*u.sp*0.12+u.ph;
+      const scx=16+Math.cos(ca)*u.R, scz=Math.sin(ca)*u.R*0.8;
+      const rot=t*0.9+u.ph;
+      const pos=s.geometry.attributes.position;
+      for(let i=0;i<u.off.length;i++){
+        const o=u.off[i];
+        pos.setXYZ(i,
+          scx + o[0]*Math.cos(rot)-o[2]*Math.sin(rot),
+          u.depth + o[1] + Math.sin(t*2+i)*0.12,
+          scz + o[0]*Math.sin(rot)+o[2]*Math.cos(rot));
+      }
+      pos.needsUpdate=true;
+    }
+    // ---- 海中のきらめきと光の柱 ----
+    uwSpark.material.opacity=0.45+Math.sin(t*1.7)*0.3;
+    {
+      const up=uwSpark.geometry.attributes.position;
+      for(let i=0;i<up.count;i+=3){
+        up.setY(i, uwSparkBase[i*3+1]+Math.sin(t*0.6+i)*0.25);
+      }
+      up.needsUpdate=true;
+    }
+    for(const r of rays) r.material.opacity=0.07+Math.sin(t*0.8+r.userData.p)*0.05;
+    // 揺らめく水の光を描き直す(約14fps)
+    causticTimer-=dt;
+    if(causticTimer<=0 && causticCtx){
+      const cc=causticCtx;
+      cc.clearRect(0,0,256,256);
+      cc.strokeStyle='rgba(160,255,240,.5)';
+      cc.lineWidth=2.5;
+      for(let i=0;i<16;i++){
+        const px2=128+Math.sin(t*0.7+i*2.4)*90+Math.sin(i*7)*30;
+        const py2=128+Math.cos(t*0.55+i*1.9)*90+Math.cos(i*5)*30;
+        const rr=14+Math.sin(t*1.3+i)*8+(i%4)*7;
+        cc.beginPath();
+        cc.arc(px2,py2,Math.max(4,rr), i*0.6, i*0.6+Math.PI*1.4);
+        cc.stroke();
+      }
+      causticTex.needsUpdate=true;
+      causticTimer=0.07;
+    }
+    // 泡の上昇
+    if(bubbles){
+      const bp=bubbles.geometry.attributes.position;
+      for(let i=0;i<bp.count;i++){
+        let y=bp.getY(i)+dt*(0.35+(i%5)*0.08);
+        if(y>-0.1) y=-6.2-Math.random();
+        bp.setY(i,y);
+        bp.setX(i, bubBase[i*3]+Math.sin(t*1.5+i)*0.15);
+      }
+      bp.needsUpdate=true;
+    }
+
+    // ---- 水中と水上で空気を切り替え ----
+    camera.getWorldPosition(headPos);
+    const under=headPos.y<0.05;
+    const targetD=under?0.030:0.0035;
+    fogD += (targetD-fogD)*Math.min(dt*2.5,1);
+    scene.fog.density=fogD;
+    scene.fog.color.lerp(under?fogSea:fogSun, Math.min(dt*2.5,1));
+    if(under && !wentUnder && started){
+      wentUnder=true;
+      say('……ようこそ、海のほう側へ。今日はクジラの親子が来てるよ。');
+    }
+
+    // ---- ミナモ(静かに漂うだけ) ----
+    minamo.position.y=DECK_Y+1.5+Math.sin(t*1.1)*0.08;
+    minamo.userData.ring.rotation.x=t*0.8;
+    minamo.userData.ring.rotation.y=t*0.5;
+    bubble.position.set(minamo.position.x, minamo.position.y+0.75, minamo.position.z);
+    if(bubbleT>0){ bubbleT-=dt; if(bubbleT<=0) bubble.material.opacity=0; }
+    // 入室後に一度だけ、そっと使い方を教えて黙る
+    if(started && !hintDone){
+      hintTimer-=dt;
+      if(hintTimer<=0){
+        hintDone=true;
+        say('「海の中を見たい」「もっと幻想的に」——言ってくれたら叶えるね。あとは、静かにしてる。');
+      }
+    }
+
+    // ---- ランタン ----
+    for(const l of lanterns){
+      l.material.opacity=0.7+Math.sin(t*4+l.userData.p)*0.15;
+    }
+    // ---- 天井ファンとカーテン ----
+    if(fanGroup) fanGroup.rotation.y=t*2.2;
+    for(const cu of curtains){
+      cu.rotation.x=0.10+Math.sin(t*0.9+cu.userData.p)*0.07;
+      cu.rotation.z=Math.sin(t*0.7+cu.userData.p)*0.04;
+    }
+
+    renderer.render(scene,camera);
+  });
+})();
+</script>
+</body>
+</html>
